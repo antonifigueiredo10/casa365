@@ -74,7 +74,7 @@ const ir = u => history.state?.folha ? location.replace(u) : location.hash = u;
 function folha(titulo, html) {
   const antes = $('.fundo') ? volta : document.activeElement; $('.fundo')?.remove(); $('.toast')?.remove(); volta = antes;
   const e = document.createElement('div'); e.className = 'fundo'; e.innerHTML = `<div class="folha" tabindex="-1" role="dialog" aria-modal="true" aria-label="${h(titulo)}"><button class="fecha" aria-label="Fechar">×</button><h1>${h(titulo)}</h1>${html}</div>`;
-  e.addEventListener('pointerdown', x => { if (x.target === e && !$('form', e)) fecha(); }); $('.fecha', e).onclick = larga; document.body.append(e); e.addEventListener('input', () => { e.sujo = true; }); if (!history.state?.folha) history.pushState({ folha: 1 }, ''); $('.folha', e).focus({ preventScroll: true }); return $('.folha', e);
+  let fora = false; e.addEventListener('pointerdown', x => { fora = x.target === e; }); e.onclick = x => { if (fora && x.target === e && !$('form', e)) fecha(); }; $('.fecha', e).onclick = larga; document.body.append(e); e.addEventListener('input', () => { e.sujo = true; }); if (!history.state?.folha) history.pushState({ folha: 1 }, ''); $('.folha', e).focus({ preventScroll: true }); return $('.folha', e);
 }
 addEventListener('keydown', e => { const f = $('.folha'); if (!f) return; if (e.key === 'Escape') larga(); if (e.key === 'Tab') { const l = $$('button,input,select,textarea,a[href],summary', f).filter(x => !x.disabled && x.offsetParent), a = document.activeElement; if (e.shiftKey && (a === l[0] || a === f)) { e.preventDefault(); l.at(-1).focus(); } else if (!e.shiftKey && a === l.at(-1)) { e.preventDefault(); l[0].focus(); } } });
 const campo = (n, rot, v = '', ex = '') => `<label>${rot}<input name="${n}" value="${h(v)}" autocomplete="off" ${ex}></label>`;
@@ -95,16 +95,17 @@ const abreBackup = async e => { const f = e.target.files[0]; if (!f) return; let
 function pinta() {
   const { a, b } = rota(), y = scrollY, o = obra(), site = a === 'sobre' || !location.hash.replace(/^#\/?/, '') && vazia() && !naoSalvou && !corrompido;
   document.body.classList.toggle('nosite', site); if (site) { pintaSite(!vazia()); scrollTo(0, y); return; }
-  $('#root').innerHTML = `<header class="topo"><div><a class="marca" href="#/inicio" aria-label="Casa365, início">${LOGO}<b>Casa<i>365</i></b></a><button class="obra" id="tro" aria-label="Obra aberta: ${h(o.nome)}. Trocar de obra"><b>${h(o.nome)}</b>${ico('troca')}</button></div></header><main id="view"></main><nav class="tabs" aria-label="Seções">${ABAS.map(([k, t]) => `<a href="#/${k}" class="${k === a ? 'on' : ''}" ${k === a ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}</a>`).join('')}</nav>`;
+  $('#root').innerHTML = `<header class="topo"><div><a class="marca" href="#/sobre" aria-label="Casa365, página inicial">${LOGO}<b>Casa<i>365</i></b></a><button class="obra" id="tro" aria-label="Obra aberta: ${h(o.nome)}. Trocar de obra"><b>${h(o.nome)}</b>${ico('troca')}</button></div></header><main id="view"></main><nav class="tabs" aria-label="Seções">${ABAS.map(([k, t]) => `<a href="#/${k}" class="${k === a ? 'on' : ''}" ${k === a ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>${t}</a>`).join('')}</nav>`;
   $('#tro').onclick = trocaObra; TELAS[a]($('#view'), o, b); if (naoSalvou) $('#view').insertAdjacentHTML('afterbegin', '<div class="av" role="alert" style="margin:0 0 14px"><b>As últimas mudanças ainda não foram salvas.</b> A memória do aparelho está cheia ou bloqueada. Salve um backup no Início antes de fechar.</div>'); scrollTo(0, y);
 }
 /* o Voltar do celular fecha só a folha aberta */
 addEventListener('popstate', () => { if (pula) { pula = false; return; } const f = $('.fundo'); if (!f) return; if (f.sujo && !confirm('Fechar sem salvar o que você digitou?')) return history.pushState({ folha: 1 }, ''); fecha(); });
+addEventListener('click', e => { if (e.target.closest?.('.stopo .marca')) scrollTo(0, 0); });
 addEventListener('hashchange', () => { fecha(); pinta(); scrollTo(0, 0); });
 
 function trocaObra() {
   const f = folha('Suas obras', D.obras.map(o => `<button class="lin" data-o="${o.id}"><div><b>${h(o.nome)}</b><span class="mini">${o.itens.length} ${o.itens.length === 1 ? 'material' : 'materiais'}</span></div>${o.id === obra().id ? '<span class="tag ok">Aberta</span>' : ''}</button>`).join('') + `<div class="bts"><button class="btn p" id="no">Nova obra</button><button class="btn" id="re">Mudar nome</button>${D.obras.length > 1 ? '<button class="btn x" id="ex">Excluir a aberta</button>' : ''}</div>`);
-  $$('[data-o]', f).forEach(b => b.onclick = () => { D.atual = b.dataset.o; grava(); fecha(); pinta(); });
+  $$('[data-o]', f).forEach(b => b.onclick = () => { D.atual = b.dataset.o; grava(); fecha(); if (rota().a === 'inicio') pinta(); else ir('#/inicio'); });
   $('#no', f).onclick = () => form('Nova obra', campo('nome', 'Nome ou endereço da obra'), v => { if (!v.nome.trim()) return 'Dê um nome para a obra.'; const o = nova(v.nome.trim()); D.obras.push(o); D.atual = o.id; });
   $('#re', f).onclick = () => form('Nome da obra', campo('nome', 'Nome ou endereço', obra().nome), v => { if (!v.nome.trim()) return 'Dê um nome para a obra.'; obra().nome = v.nome.trim(); });
   if ($('#ex', f)) $('#ex', f).onclick = () => { const o = obra(); if (!confirm(`Excluir "${o.nome}" com medidas, planta e lista? Não dá para desfazer.`)) return; D.obras = D.obras.filter(x => x !== o); D.atual = D.obras[0].id; Fotos.apaga(o.id).catch(() => { }); grava(); fecha(); pinta(); };
