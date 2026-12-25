@@ -11,7 +11,7 @@ const OPCOES = [
   { k: 'telha', rot: 'Telhado', l: [['ceramica', 'Telha cerâmica portuguesa'], ['fibro', 'Telha de fibrocimento 6 mm'], ['nao', 'Não calcular']] },
   { k: 'azul', rot: 'Azulejo até o teto', l: [['ban', 'Só nos banheiros'], ['todos', 'Banheiros, cozinha e lavanderia']] },
 ];
-const NOTA = 'Estimativa para orçar uma casa térrea, com base nos consumos da tabela SINAPI, da Caixa. Aço, fundação, pilares, vigas e laje dependem do projeto do engenheiro e do solo. Não estão na conta: fôrmas de pilares, vigas e vergas, sarrafos, apoios da garagem e da varanda, paredes do oitão (acima do teto), calha, muro, fossa, caixa de gordura, canos da caixa d\'água até os ambientes e do esgoto até a rua, quadro de luz, disjuntores, padrão de energia, joelhos, luvas, cola e veda rosca, luminárias e acabamentos especiais.';
+const NOTA = 'Estimativa para orçar uma casa térrea, com base nos consumos da tabela SINAPI, da Caixa. Aço, fundação, pilares, vigas e laje dependem do projeto do engenheiro e do solo. Não estão na conta: fôrmas de pilares, vigas e vergas, sarrafos, apoios da garagem e da varanda, paredes do oitão (acima do teto), portas da cozinha, da lavanderia e do corredor, calha, muro, fossa, caixa de gordura, canos da caixa d\'água até os ambientes e do esgoto até a rua, quadro de luz, disjuntores, padrão de energia, joelhos, luvas, cola e veda rosca, luminárias e acabamentos especiais.';
 
 function calcula(med) {
   const n = s => { const x = parseFloat(String(s ?? '').replace(/[m\s]/gi, '').replace(',', '.')); return x > 0 ? x : 0; };
@@ -125,6 +125,6 @@ function calcula(med) {
     const q = v => Math.ceil(v / m.pac / m.passo - 1e-9) * m.passo, partes = m.de.length > 1 ? m.de.map(([o, v]) => m.un === 'un' && m.cat === PJ ? o : `${o} ${f1(v / m.pac)}`).join(', ') : m.de[0][0];
     return { cod: m.cod, nome: m.nome, un: m.un, cat: m.cat, qtd: +q(m.v).toFixed(2), exato: m.v / m.pac, conta: partes[0].toUpperCase() + partes.slice(1) };
   }).sort((a, b) => ordem.indexOf(a.cat) - ordem.indexOf(b.cat));
-  return { erros, avisos, itens, resumo: [['área da casa, com paredes', f1(casa) + ' m²'], ['parede para levantar', f1(parede) + ' m²'], ['piso', f1(pisoT) + ' m²'], ['telhado, com beiral', te === 'nao' ? 'fora' : f1(proj) + ' m²']] };
+  return { vaos: jan.map(j => ({ nome: j.q.nome, larg: j.larg })), erros, avisos, itens, resumo: [['área da casa, com paredes', f1(casa) + ' m²'], ['parede para levantar', f1(parede) + ' m²'], ['piso', f1(pisoT) + ' m²'], ['telhado, com beiral', te === 'nao' ? 'fora' : f1(proj) + ' m²']] };
 }
 if (typeof module !== 'undefined') module.exports = { calcula, TIPOS, OPCOES };

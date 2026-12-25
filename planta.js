@@ -14,10 +14,13 @@ const Fotos = {
 
 /* devolve { img: dataURL, w, h, textos: [{t,x,y}] } ; textos só existem em PDF com letras de verdade */
 async function abrePlanta(arq) {
-  const MAX = 2000, cv = document.createElement('canvas'), cx = cv.getContext('2d'); let textos = [];
+  const MAX = 2000, cv = document.createElement('canvas'), cx = cv.getContext('2d'); let textos = [], pag = 1, pags = 1;
   if (arq.type === 'application/pdf' || /\.pdf$/i.test(arq.name)) {
     if (!window.pdfjsLib) { await poeScript(PDFJS + 'pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; }
-    const pdf = await pdfjsLib.getDocument({ data: await arq.arrayBuffer(), isEvalSupported: false }).promise, pg = await pdf.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: MAX / Math.max(v0.width, v0.height) });
+    const pdf = await pdfjsLib.getDocument({ data: await arq.arrayBuffer(), isEvalSupported: false }).promise;
+    /* projeto costuma ter capa: usa a página com mais nomes de cômodos escritos */
+    pags = pdf.numPages; if (pags > 1) { let mais = 0; for (let k = 1; k <= Math.min(pags, 20); k++) { const n = (await (await pdf.getPage(k)).getTextContent()).items.filter(i => tipoDe(i.str)).length; if (n > mais) { mais = n; pag = k; } } if (!mais) { const r = parseInt(prompt(`Este PDF tem ${pags} páginas. Em qual delas está a planta da casa?`, '1')); if (r >= 1 && r <= pags) pag = r; } }
+    const pg = await pdf.getPage(pag), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: MAX / Math.max(v0.width, v0.height) });
     cv.width = vp.width; cv.height = vp.height; cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
     await pg.render({ canvasContext: cx, viewport: vp }).promise;
     textos = (await pg.getTextContent()).items.filter(i => i.str.trim()).map(i => { const [x, y] = vp.convertToViewportPoint(i.transform[4] + i.width / 2, i.transform[5]); return { t: i.str.trim(), x, y }; });
@@ -27,7 +30,7 @@ async function abrePlanta(arq) {
     const k = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
     cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height);
   }
-  return { img: cv.toDataURL('image/jpeg', .85), w: cv.width, h: cv.height, textos };
+  return { img: cv.toDataURL('image/jpeg', .85), w: cv.width, h: cv.height, textos, pag, pags };
 }
 
 async function leLetras(img, anda) {
