@@ -40,6 +40,8 @@ function usaModelo(m) {
   o.med = medModelo(m, uid); grava(); if (rota().a === 'medidas') { pinta(); scrollTo(0, 0); } else location.hash = '#/medidas'; toast('Casa de ' + m.nome + ' pronta. Agora ajuste as medidas para a sua.');
 }
 
+const maquete = m => `<img class="maq" src="casa${m.k}.webp" alt="Maquete de uma casa de ${m.nome}, vista de cima, sem o telhado" width="1100" height="980">`;
+
 /* ===== ícones ===== */
 const ICO = {
   tijolo: '<path d="M3 9l9-4 9 4v7l-9 4-9-4zM3 9l9 4 9-4M12 13v7M7 7.3l9 4M16.500 7.200l-9 4"/>', saco: '<path d="M7 4h10l-1.500 3c3 3 3.500 9 1.500 13H7C5 16 5.500 10 8.500 7zM8.500 7h7M9.500 13h5"/>', areia: '<path d="M2 19h20L15 8l-3 3-2-2zM8 15h.01M12 16h.01M15 13h.01"/>',
@@ -49,10 +51,10 @@ const ICO = {
 const ico = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 const ICAT = { 'Fundação e estrutura': 'viga', Paredes: 'tijolo', 'Reboco e massa': 'saco', Cobertura: 'telha', 'Piso e revestimento': 'piso', Pintura: 'tinta', 'Elétrica': 'raio', 'Hidráulica': 'gota', 'Portas e janelas': 'porta' };
 const icoCat = c => `<span class="ic">${ico(ICAT[c] || 'caixa')}</span>`;
-const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#ffc62e"/><path d="M8 26V14.500L17 7.500l9 7V26H8zM8 19.500h8M16 26v-4M20 26v-9.500h6" fill="none" stroke="#0e1b33" stroke-width="2.400" stroke-linejoin="round"/></svg>';
+const LOGO = '<svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0f2a44"/><path d="M8.500 25V15L17 8l8.500 7v10z" fill="none" stroke="#fff" stroke-width="2.300" stroke-linejoin="round"/><path d="M14.200 25v-6h5.600v6z" fill="#f07a28"/></svg>';
 
 /* ===== página de entrada ===== */
-const EX = { lojas: [['Loja A', 80], ['Loja B', 60], ['Loja C', 90]], itens: [['Cimento', 50, 'sacos', 'saco', [36.9, 34.5, 35.8]], ['Tijolo 8 furos', 3000, 'un', 'tijolo', [.98, 1.05, .89]], ['Telha cerâmica', 1500, 'un', 'telha', [2.1, 1.95, 2.3]]] };
+const EX = { lojas: [['Loja A', 80], ['Loja B', 60], ['Loja C', 90]], itens: [['Cimento', 50, 'sacos', 'saco', [36.9, 34.5, 35.8]], ['Tijolo', 3000, 'un', 'tijolo', [.98, 1.05, .89]], ['Telha', 1500, 'un', 'telha', [2.1, 1.95, 2.3]]] };
 function contaExemplo() {
   const tot = ix => { let t = 0; const us = new Set(); for (const i of EX.itens) { const b = ix.reduce((a, l) => i[4][l] < i[4][a] ? l : a); t += i[1] * i[4][b]; us.add(b); } return { t: t + [...us].reduce((s, l) => s + EX.lojas[l][1], 0), us }; };
   const comb = []; for (let b = 1; b < 8; b++) comb.push(tot([0, 1, 2].filter(i => b >> i & 1)));
@@ -64,13 +66,13 @@ let modSite = 2;
 function pintaSite(volta) {
   const x = contaExemplo(), arq = c => `<label class="btn ${c}">${ico('planta')}Mandar minha planta<input type="file" class="oculto arqs" accept="image/*,application/pdf"></label>`;
   $('#root').innerHTML = `<div class="site">
-  <header class="stopo"><div class="w"><a class="marca" href="#/sobre">${LOGO}<b>Casa<i>365</i></b></a><a class="btn vidro" href="#/${volta ? 'inicio' : 'medidas'}">${volta ? 'Voltar para a obra' : 'Abrir o app'}</a></div></header>
-  <section class="heroi"><div class="w hg"><div class="ht"><h1>Quanto material vai na sua casa, e onde ele custa menos.</h1><p>Mande a planta ou escolha uma casa parecida. O Casa365 monta a lista de compra e compara o preço de cada item entre as suas lojas.</p><div class="bts">${arq('am')}<a class="btn vidro" href="#/lista/colar">Já tenho a lista</a></div></div>
-  <div class="hp"><div class="mods" role="group" aria-label="Tamanho da casa">${MODELOS.map(m => `<button data-mod="${m.k}">${m.nome}</button>`).join('')}</div><div id="des"></div></div><div class="nota" id="nota"></div></div></section>
+  <header class="stopo"><div class="w"><a class="marca" href="#/sobre">${LOGO}<b>Casa<i>365</i></b></a><a class="btn p" href="#/${volta ? 'inicio' : 'medidas'}">${volta ? 'Voltar para a obra' : 'Abrir o app'}</a></div></header>
+  <section class="heroi"><div class="w hg"><div class="ht"><h1>A sua obra inteira, <em>pelo menor preço</em></h1><p>O app calcula a lista de materiais pela planta e mostra em qual das suas lojas cada item sai mais barato.</p><div class="bts">${arq('p')}<a class="btn" href="#/lista/colar">Já tenho a lista</a></div></div>
+  <div class="hp" id="des"></div><div class="nota"><div class="mods" role="group" aria-label="Tamanho da casa">${MODELOS.map(m => `<button data-mod="${m.k}">${m.nome}</button>`).join('')}</div><div id="nota"></div></div></div></section>
 
   <section class="sec"><div class="w cmpg"><div><h2>Cada item na loja em que ele sai mais barato</h2><p class="lead">Você anota o preço que cada loja passou. O app acha a melhor divisão da compra e só separa em mais lojas quando a economia paga o frete.</p></div>
   <div class="cmp"><div class="cmpl cab"><span>Preços de exemplo</span>${EX.lojas.map(l => `<b>${l[0]}</b>`).join('')}</div>${EX.itens.map(i => { const mn = Math.min(...i[4]); return `<div class="cmpl"><span>${ico(i[3])}<span><b>${i[0]}</b><small>${nf(i[1])} ${i[2]}</small></span></span>${i[4].map(p => `<em class="${p === mn ? 'v' : ''}">${nfm(p)}</em>`).join('')}</div>`; }).join('')}<div class="cmpl fr"><span>${ico('caminhao')}<span><b>Frete</b></span></span>${EX.lojas.map(l => `<em>${nfm(l[1])}</em>`).join('')}</div>
-  <div class="cmpt"><div><small>Tudo na ${EX.lojas[x.so[0]][0]}, a melhor sozinha</small><b>${R$(x.so[1])}</b></div><div class="g"><small>Dividindo entre ${[...x.melhor.us].sort().map(l => EX.lojas[l][0].slice(-1)).join(' e ')}</small><b>${R$(x.melhor.t)}</b></div></div><p class="cmpe">Diferença de <b>${R$(x.so[1] - x.melhor.t)}</b> neste exemplo, já com o frete.</p></div></div></section>
+  <div class="cmpt"><div><small>Tudo na ${EX.lojas[x.so[0]][0]}, a melhor sozinha</small><b>${R$(x.so[1])}</b></div><div class="g"><small>Dividindo entre ${[...x.melhor.us].sort().map(l => EX.lojas[l][0].slice(-1)).join('\u00a0e\u00a0')}</small><b>${R$(x.melhor.t)}</b></div></div><p class="cmpe">Diferença de <b>${R$(x.so[1] - x.melhor.t)}</b> neste exemplo, já com o frete.</p></div></div></section>
 
   <section class="sec cinza"><div class="w"><h2>Da planta ao pedido</h2><ol class="passos">
   <li><div class="cena">${desenhoCasa(MODELOS[0])}</div><h3>Mande a planta</h3><p>Foto ou PDF. O app tenta ler os cômodos e as medidas escritas neles, e o que faltar você completa. Sem planta, é só digitar as medidas.</p></li>
@@ -83,11 +85,12 @@ function pintaSite(volta) {
   <details><summary>Os preços já vêm no app?</summary><p>Não. Quem passa o preço é a loja, para o seu pedido. O app escreve a mensagem, guarda o que você anotar e compara.</p></details>
   <details><summary>Quem vê a minha planta e os meus preços?</summary><p>Ninguém além de você. Não tem cadastro, e tudo fica guardado só no seu aparelho. Para trocar de celular, salve um backup na tela de início e abra o arquivo no aparelho novo.</p><p><label class="btn">Abrir backup<input type="file" class="oculto bkp" accept=".json,application/json"></label></p></details></div></div></section>
 
-  <section class="fim"><div class="w"><h2>Comece pela sua planta</h2><div class="bts">${arq('am')}<a class="btn vidro" href="#/medidas">Digitar as medidas</a><label class="btn vidro">Abrir backup<input type="file" class="oculto bkp" accept=".json,application/json"></label></div></div></section></div>`;
+  <div class="gruda">${arq('p').replace('Mandar minha planta', 'Mandar planta')}<a class="btn" href="#/lista/colar">Já tenho a lista</a></div>
+  <section class="fim"><div class="w"><h2>Comece pela sua planta</h2><div class="bts">${arq('p')}<a class="btn vidro" href="#/medidas">Digitar as medidas</a><label class="btn vidro">Abrir backup<input type="file" class="oculto bkp" accept=".json,application/json"></label></div></div></section></div>`;
   const casa = () => {
     const m = MODELOS.find(z => z.k === modSite), c = calcula(medModelo(m)); $$('[data-mod]').forEach(b => { const on = +b.dataset.mod === modSite; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-    $('#des').innerHTML = desenhoCasa(m, true);
-    $('#nota').innerHTML = `<div class="nt"><b>Casa de ${m.nome}</b><small>${nfm(m.L)} × ${nfm(m.C)} m, laje e telha cerâmica</small></div><ul>${NOTINHA.map(([k, ic, n, u]) => { const i = c.itens.find(z => z.cod === k); return `<li>${ico(ic)}<span>${n}</span><b>${nf(i.qtd)} <small>${u}</small></b></li>`; }).join('')}</ul><p>E mais ${c.itens.length - NOTINHA.length} materiais, do ferro ao chuveiro.</p><button class="btn p" id="um">Usar esta casa ${ico('seta')}</button>`;
+    $('#des').innerHTML = maquete(m);
+    $('#nota').innerHTML = `<p class="nt">Casa de ${nfm(m.L)} × ${nfm(m.C)} m, com laje e telha cerâmica</p><ul>${NOTINHA.map(([k, ic, n, u]) => { const i = c.itens.find(z => z.cod === k); return `<li>${ico(ic)}<span>${n}</span><b>${nf(i.qtd)} <small>${u}</small></b></li>`; }).join('')}</ul><p class="mais1">E mais ${c.itens.length - NOTINHA.length} materiais, do ferro ao chuveiro.</p><button class="btn" id="um">Usar esta casa ${ico('seta')}</button>`;
     $('#um').onclick = () => usaModelo(m);
   };
   casa(); $$('[data-mod]').forEach(b => b.onclick = () => { modSite = +b.dataset.mod; casa(); });
